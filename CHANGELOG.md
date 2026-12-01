@@ -20,6 +20,7 @@ breaking changes, and each one is marked **Breaking** with a migration note.
 - Anthropic SDK 13.1.0 -> 13.3.0 (tests).
 - `Microsoft.ML.Tokenizers` and its two data packages 2.0.1 -> 3.0.0 (a major). The token counter uses only `TiktokenTokenizer.CreateForModel` and `CountTokens`; both are unchanged, and the counts the tests assert are unchanged. A consumer that references this package together with another package compiled against Tokenizers 2.x now resolves 3.0.0 for both.
 - Re-pinned third-party packages: 9 .NET servicing pins (Microsoft.Bcl, Microsoft.Extensions) 10.0.13 -> 10.0.14 (the 10.0.14 security servicing release); `Microsoft.SourceLink.GitHub` 10.0.402 -> 10.0.403; `GeminiDotnet.Extensions.AI` 0.27.0 -> 0.28.0.
+- **The `Microsoft.Extensions.*` 11 line.** Re-pinned `Microsoft.Extensions.AI.Abstractions` 10.11.0 -> 11.0.0, `Microsoft.Extensions.AI` 10.11.0 -> 11.0.0, `Microsoft.Bcl.Memory` 10.0.14 -> 11.0.0, `Microsoft.Extensions.Caching.Abstractions` 10.0.14 -> 11.0.0, `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` 10.0.14 -> 11.0.0, `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.14 -> 11.0.0. The packages keep their `net10.0` target; on a .NET 10 runtime an app now loads the 11.0 builds of `System.Text.Json`, `System.Diagnostics.DiagnosticSource` and the other packages these depend on, app-local over the runtime's own.
 
 ## [0.33.0] - 2026-10-19
 
