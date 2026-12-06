@@ -78,7 +78,7 @@ public sealed record LanguageRatios
 
     /// <summary>
     /// The ratios for <paramref name="modelId"/>: <see cref="Gemma"/> or <see cref="Qwen"/> when the id names that family
-    /// (<c>gemma-4-E4B-it</c>, <c>gguf:qwen3-fast</c>, <c>qwen3-8b</c> …), otherwise <see cref="DefaultRatios"/> (fitted to o200k_base,
+    /// (<c>gemma-4-E4B-it</c>, <c>gguf:gemma4-e2b</c>, <c>unsloth/Qwen3.5-2B-GGUF</c> …; a tier alias such as <c>gguf:entry</c> names no family, so pass the resolved model id), otherwise <see cref="DefaultRatios"/> (fitted to o200k_base,
     /// which OpenAI's models use and other cloud models stay close to).
     /// </summary>
     public static LanguageRatios ForModel(string? modelId)

@@ -8,11 +8,12 @@ public class LanguageRatiosTests
 {
     [Theory]
     [InlineData("gemma-4-E2B-it", "Gemma")]
-    [InlineData("gguf:gemma4-fast", "Gemma")]
-    [InlineData("gguf:qwen3-fast", "Qwen")]
+    [InlineData("gguf:gemma4-e2b", "Gemma")]
+    [InlineData("unsloth/Qwen3.5-2B-GGUF", "Qwen")]
     [InlineData("Qwen3-8B-Instruct", "Qwen")]
     [InlineData("gpt-4o", "Default")]
     [InlineData("claude-sonnet-4", "Default")]
+    [InlineData("gguf:entry", "Default")] // an LMSupply tier alias names no model family: the caller passes the resolved model id
     [InlineData(null, "Default")]
     public void ForModel_PicksTheTokenizerFamily(string? modelId, string family)
     {

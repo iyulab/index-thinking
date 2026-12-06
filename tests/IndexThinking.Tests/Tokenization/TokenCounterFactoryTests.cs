@@ -160,8 +160,8 @@ public class TokenCounterFactoryTests
 
     [Theory]
     [InlineData("gemma-4-E4B-it")]
-    [InlineData("gguf:gemma4-fast")]
-    [InlineData("gguf:qwen3-fast")]
+    [InlineData("gguf:gemma4-e2b")]
+    [InlineData("unsloth/Qwen3.5-2B-GGUF")]
     [InlineData("Qwen3-8B")]
     public void Create_ForALocalModelFamily_CountsJsonHigherThanForACloudModel(string modelId)
     {
@@ -186,6 +186,6 @@ public class TokenCounterFactoryTests
         var ratios = new LanguageRatios { Punctuation = 0.5 };
         var factory = new TokenCounterFactory(ratios);
 
-        factory.Create("gguf:qwen3-fast").Count(JsonResult).Should().Be(new ApproximateTokenCounter(ratios).Count(JsonResult));
+        factory.Create("unsloth/Qwen3.5-2B-GGUF").Count(JsonResult).Should().Be(new ApproximateTokenCounter(ratios).Count(JsonResult));
     }
 }
