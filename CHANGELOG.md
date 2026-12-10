@@ -9,6 +9,9 @@ breaking changes, and each one is marked **Breaking** with a migration note.
 ### Changed
 - **`LanguageRatios.ForModel` documents that a tier alias names no tokenizer family.** LMSupply 0.145.0 names its GGUF models by tier (`gguf:entry`, `gguf:basic`, ...), and such an alias holds neither `gemma` nor `qwen`, so it gets the default ratios. Pass the resolved model id (`unsloth/Qwen3.5-2B-GGUF`) or a family-bearing alias (`gguf:gemma4-e2b`). Behaviour is unchanged.
 
+### Dependencies
+- Re-pinned third-party packages: `Microsoft.Bcl.Memory` 11.0.0 -> 11.0.1, `Microsoft.Extensions.AI` 11.0.0 -> 11.1.0, `Microsoft.Extensions.AI.Abstractions` 11.0.0 -> 11.1.0, `Microsoft.Extensions.Caching.Abstractions` 11.0.0 -> 11.0.1, `Microsoft.Extensions.DependencyInjection.Abstractions` 11.0.0 -> 11.0.1, `Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions` 11.0.0 -> 11.0.1.
+
 ## [0.34.0] - 2026-12-01
 
 ### Removed
