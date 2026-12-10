@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/); while the major version is 0, a minor release may contain
 breaking changes, and each one is marked **Breaking** with a migration note.
 
-## [Unreleased]
+## [0.34.1] - 2026-12-10
 
 ### Changed
 - **`LanguageRatios.ForModel` documents that a tier alias names no tokenizer family.** LMSupply 0.145.0 names its GGUF models by tier (`gguf:entry`, `gguf:basic`, ...), and such an alias holds neither `gemma` nor `qwen`, so it gets the default ratios. Pass the resolved model id (`unsloth/Qwen3.5-2B-GGUF`) or a family-bearing alias (`gguf:gemma4-e2b`). Behaviour is unchanged.
