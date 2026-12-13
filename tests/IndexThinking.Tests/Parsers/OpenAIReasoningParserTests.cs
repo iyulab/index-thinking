@@ -260,7 +260,7 @@ public class OpenAIReasoningParserTests
 
     private static ChatResponse CreateResponseWithRaw(string json)
     {
-        var jsonElement = JsonDocument.Parse(json).RootElement.Clone();
+        var jsonElement = JsonElement.Parse(json).Clone();
         var response = new ChatResponse(new ChatMessage(ChatRole.Assistant, ""))
         {
             RawRepresentation = jsonElement

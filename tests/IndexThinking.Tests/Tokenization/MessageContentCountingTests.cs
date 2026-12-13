@@ -38,7 +38,7 @@ public class MessageContentCountingTests
     {
         var counter = Counter(name);
         var asText = counter.Count(new ChatMessage(ChatRole.Tool, [new FunctionResultContent("call-1", Json)]));
-        var asElement = counter.Count(new ChatMessage(ChatRole.Tool, [new FunctionResultContent("call-1", JsonDocument.Parse(Json).RootElement)]));
+        var asElement = counter.Count(new ChatMessage(ChatRole.Tool, [new FunctionResultContent("call-1", JsonElement.Parse(Json))]));
 
         asElement.Should().Be(asText);
     }
