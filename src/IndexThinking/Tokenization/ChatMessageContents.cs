@@ -49,11 +49,24 @@ internal static class ChatMessageContents
     private static int CountContent(AIContent content, Func<string, int> countText) => content switch
     {
         TextContent text => countText(text.Text ?? string.Empty),
-        DataContent data when data.HasTopLevelMediaType("image") => ImageTokens,
-        UriContent uri when uri.HasTopLevelMediaType("image") => ImageTokens,
-        // An image content type of a library's own (not DataContent) is still an image
-        _ when content.GetType().Name.Contains("Image", StringComparison.OrdinalIgnoreCase) => ImageTokens,
+        _ when IsImage(content) => ImageTokens,
         DataContent data => countText($"[data {data.MediaType}, {data.Data.Length} bytes]"),
+        _ => 0,
+    };
+
+    private static bool IsImage(AIContent content) => content switch
+    {
+        DataContent data when data.HasTopLevelMediaType("image") => true,
+        UriContent uri when uri.HasTopLevelMediaType("image") => true,
+        // An image content type of a library's own (not DataContent) is still an image
+        _ => content.GetType().Name.Contains("Image", StringComparison.OrdinalIgnoreCase),
+    };
+
+    /// <summary>How many images a function result carries.</summary>
+    public static int CountImages(object? result) => result switch
+    {
+        AIContent content => IsImage(content) ? 1 : 0,
+        IEnumerable<AIContent> contents => contents.Count(IsImage),
         _ => 0,
     };
 

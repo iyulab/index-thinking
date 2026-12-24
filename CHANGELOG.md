@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file. Versions follow
 [Semantic Versioning](https://semver.org/); while the major version is 0, a minor release may contain
 breaking changes, and each one is marked **Breaking** with a migration note.
 
+## [Unreleased]
+
+### Fixed
+- **`ToolResultMasker` counts the images in a tool result.** A result with an image was measured by its text alone, so a
+  screenshot or an image file counted as a short result: it never counted against `protectedTokens` or `minimumClearTokens` and was
+  never masked, and a long turn kept sending every image it had read. An image now counts as
+  `ApproximateTokenCounter.ImageTokens`, and an old one becomes a placeholder that says how many images there were and to
+  repeat the call to see them. With an `IToolResultRetention`, only long text beside an image is kept.
+
 ## [0.34.1] - 2026-12-10
 
 ### Changed

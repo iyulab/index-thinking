@@ -23,7 +23,8 @@ public interface IToolResultRetention
 /// Replaces old tool results with a short placeholder that names the call (tool and arguments), how large the result was,
 /// and how to get it again — the call kept, so the model still knows what it read. Results in the newest user turns are
 /// kept, and with a token budget also only as many recent results as fit it (measured from the newest back; the newest
-/// round always stays). The placeholder depends only on the call and the result, so a result masks to the same text on
+/// round always stays). A result that carries an image counts as its text plus <see cref="ApproximateTokenCounter.ImageTokens"/>
+/// per image and is masked however short its text is. The placeholder depends only on the call and the result, so a result masks to the same text on
 /// every request.
 /// </summary>
 public sealed class ToolResultMasker
@@ -41,7 +42,9 @@ public sealed class ToolResultMasker
 
     /// <summary>Creates a masker.</summary>
     /// <param name="protectedTurns">Newest user turns whose results stay (a turn runs from a user message to the next). Default 3.</param>
-    /// <param name="minimumResultLength">Results shorter than this many characters stay. Default 200.</param>
+    /// <param name="minimumResultLength">
+    /// Results shorter than this many characters stay, unless they carry an image. Default 200.
+    /// </param>
     /// <param name="protectedTokens">
     /// Token budget for the newest results, counted from the newest back across turns: results past it are masked even in a
     /// protected turn — one user message followed by many tool rounds keeps only what fits. <c>null</c> (default): off.
@@ -80,7 +83,8 @@ public sealed class ToolResultMasker
 
     /// <summary>
     /// <paramref name="messages"/> with old results masked, or <paramref name="messages"/> itself when nothing is. With
-    /// <paramref name="retention"/>, each masked result's text is kept there and the placeholder names its id and tool.
+    /// <paramref name="retention"/>, each masked result's text is kept there and the placeholder names its id and tool. An
+    /// image is not text and is not kept: its placeholder says to repeat the call.
     /// </summary>
     public IReadOnlyList<ChatMessage> Mask(IReadOnlyList<ChatMessage> messages, IToolResultRetention? retention = null)
     {
@@ -144,9 +148,9 @@ public sealed class ToolResultMasker
             foreach (var result in messages[i].Contents.OfType<FunctionResultContent>())
             {
                 var text = ToolResultTexts.Of(result.Result);
-                if (shouldMask(i, result) && IsMaskable(text))
+                if (shouldMask(i, result) && IsMaskable(result, text))
                 {
-                    total += _counter.Count(text);
+                    total += Tokens(result, text);
                 }
             }
         }
@@ -156,8 +160,13 @@ public sealed class ToolResultMasker
 
     // A placeholder is never masked again: a loop stores the prepared history, so the next request sees placeholders it made
     // itself, and one with long arguments is longer than the minimum length.
-    private bool IsMaskable(string text) =>
-        text.Length >= _minimumResultLength && !text.StartsWith(PlaceholderPrefix, StringComparison.Ordinal);
+    private bool IsMaskable(FunctionResultContent result, string text) =>
+        !text.StartsWith(PlaceholderPrefix, StringComparison.Ordinal)
+        && (text.Length >= _minimumResultLength || ChatMessageContents.CountImages(result.Result) > 0);
+
+    // An image's text is only its name and size; what it costs is the image
+    private int Tokens(FunctionResultContent result, string text) =>
+        _counter.Count(text) + ChatMessageContents.CountImages(result.Result) * ChatMessageContents.ImageTokens;
 
     private const string PlaceholderPrefix = "[Masked: ";
 
@@ -238,7 +247,7 @@ public sealed class ToolResultMasker
                     continue;
                 }
 
-                used += _counter.Count(ToolResultTexts.Of(result.Result));
+                used += Tokens(result, ToolResultTexts.Of(result.Result));
                 if (used > budget && i < newestRoundStart)
                 {
                     exceeded = true;
@@ -261,10 +270,11 @@ public sealed class ToolResultMasker
             if (content is FunctionResultContent result && shouldMask(result))
             {
                 var text = ToolResultTexts.Of(result.Result);
-                if (IsMaskable(text))
+                if (IsMaskable(result, text))
                 {
                     masked ??= [.. message.Contents.Take(i)];
-                    var id = retention?.Retain(result, text);
+                    // The short text beside an image is not worth keeping: the call that brings the image back brings it too
+                    var id = text.Length >= _minimumResultLength ? retention?.Retain(result, text) : null;
                     masked.Add(new FunctionResultContent(result.CallId, Placeholder(result, text, calls, retention, id)));
                     continue;
                 }
@@ -284,13 +294,17 @@ public sealed class ToolResultMasker
         var arguments = FormatArguments(call);
         var lineCount = text.Count(c => c == '\n') + 1;
         var invocation = arguments.Length > 0 ? $"{toolName} {arguments}" : toolName;
+        var images = ChatMessageContents.CountImages(result.Result);
         var again = retention is not null && id is not null
-            ? $"call {retention.ToolName} with id \"{id}\" to read it again (do not repeat the call)"
+            ? images == 0
+                ? $"call {retention.ToolName} with id \"{id}\" to read it again (do not repeat the call)"
+                : $"call {retention.ToolName} with id \"{id}\" to read its text again, or repeat the call to see the image again"
             : call is not null
                 ? $"call {toolName} again with the same arguments if you need it"
                 : "repeat the call that produced it if you need it";
+        var imageCount = images switch { 0 => string.Empty, 1 => "1 image, ", _ => string.Create(CultureInfo.InvariantCulture, $"{images} images, ") };
         return string.Create(CultureInfo.InvariantCulture,
-            $"{PlaceholderPrefix}{invocation} result, {text.Length:N0} chars, ~{lineCount} lines. The content is no longer visible here; {again}.]");
+            $"{PlaceholderPrefix}{invocation} result, {imageCount}{text.Length:N0} chars, ~{lineCount} lines. The content is no longer visible here; {again}.]");
     }
 
     private static string FormatArguments(FunctionCallContent? call)

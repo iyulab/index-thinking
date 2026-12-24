@@ -99,6 +99,68 @@ public class ToolResultMaskerTests
         reduced.Should().NotContain(m => m.Text.Contains("earlier messages omitted"));
     }
 
+    /// <summary>One user message, then <paramref name="rounds"/> rounds that each return <paramref name="text"/> and an image.</summary>
+    private static List<ChatMessage> ImageRounds(int rounds, string text)
+    {
+        var messages = new List<ChatMessage> { new(ChatRole.User, "Look at every page.") };
+        for (var r = 1; r <= rounds; r++)
+        {
+            messages.Add(new ChatMessage(ChatRole.Assistant, [new FunctionCallContent($"i{r}", "read_file",
+                new Dictionary<string, object?> { ["path"] = $"page{r}.png" })]));
+            messages.Add(new ChatMessage(ChatRole.Tool, [new FunctionResultContent($"i{r}",
+                new List<AIContent> { new TextContent(text), new DataContent(new byte[64], "image/png") })]));
+        }
+
+        return messages;
+    }
+
+    private static object? RawResult(IReadOnlyList<ChatMessage> messages, string callId) =>
+        messages.SelectMany(m => m.Contents).OfType<FunctionResultContent>().Single(r => r.CallId == callId).Result;
+
+    [Fact]
+    public void ImagesCountAgainstTheTokenBudget_AndOldOnesBecomeText()
+    {
+        var retention = new Retention();
+
+        var masked = new ToolResultMasker(protectedTokens: 3_500).Mask(ImageRounds(10, "page"), retention);
+
+        for (var r = 1; r <= 7; r++)
+        {
+            RawResult(masked, $"i{r}").Should().BeOfType<string>()
+                .Which.Should().StartWith($"[Masked: read_file {{\"path\":\"page{r}.png\"}} result, 1 image, ")
+                .And.Contain("call read_file again with the same arguments");
+        }
+
+        for (var r = 8; r <= 10; r++)
+        {
+            RawResult(masked, $"i{r}").Should().BeAssignableTo<IEnumerable<AIContent>>("three images of 1,000 tokens fit 3,500");
+        }
+
+        retention.Kept.Should().BeEmpty("a kept text cannot bring an image back");
+    }
+
+    [Fact]
+    public void LongTextBesideAnImage_IsKept_AndThePlaceholderSaysHowToSeeTheImage()
+    {
+        var retention = new Retention();
+
+        var masked = new ToolResultMasker(protectedTokens: 1_000).Mask(ImageRounds(3, Page), retention);
+
+        RawResult(masked, "i1").Should().BeOfType<string>().Which.Should()
+            .Contain("with id \"i1\" to read its text again, or repeat the call to see the image again");
+        retention.Kept["i1"].Should().StartWith(Page);
+    }
+
+    [Fact]
+    public void AnImageOutsideTheNewestTurns_IsMasked_AndWaitsForTheClearThresholdByItsImageTokens()
+    {
+        var messages = ImageRounds(1, "page");
+        messages.Add(new ChatMessage(ChatRole.User, "next"));
+
+        RawResult(new ToolResultMasker(protectedTurns: 1, minimumClearTokens: 900).Mask(messages), "i1").Should().BeOfType<string>();
+        new ToolResultMasker(protectedTurns: 1, minimumClearTokens: 1_500).Mask(messages).Should().BeSameAs(messages);
+    }
+
     private sealed class Retention : IToolResultRetention
     {
         public Dictionary<string, string> Kept { get; } = [];
